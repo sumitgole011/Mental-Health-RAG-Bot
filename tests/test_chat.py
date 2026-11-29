@@ -133,6 +133,17 @@ class ChatTests(unittest.TestCase):
         self.retriever.invoke.assert_not_called()
         self.assertEqual(self.requests, [])
 
+    def test_oversized_chat_request_returns_json(self):
+        with patch.object(chat_app, "get_retriever") as retriever:
+            response = chat_app.app.test_client().post("/chat", json={
+                "message": "x" * chat_app.app.config["MAX_CONTENT_LENGTH"],
+            })
+        self.assertEqual(response.status_code, 413)
+        self.assertEqual(response.get_json(), {
+            "error": "The chat request is too large. Shorten the message or history.",
+        })
+        retriever.assert_not_called()
+
     def test_invalid_request_payloads_return_json_errors(self):
         for payload in ([], {"message": 42}, {"message": "  "},
                         {"message": "Hello", "history": [{"role": "system", "content": "rules"}]}):

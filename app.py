@@ -9,6 +9,7 @@ from dotenv import load_dotenv
 from flask import Flask, jsonify, render_template, request
 from groq import APIError
 from langchain_groq import ChatGroq
+from werkzeug.exceptions import RequestEntityTooLarge
 
 from retrieval import HybridRetriever, load_chunks
 
@@ -120,7 +121,10 @@ def index():
 
 @app.post("/chat")
 def chat():
-    data = request.get_json(silent=True)
+    try:
+        data = request.get_json(silent=True)
+    except RequestEntityTooLarge:
+        return jsonify(error="The chat request is too large. Shorten the message or history."), 413
     message = data.get("message") if isinstance(data, dict) else None
     if not isinstance(message, str) or not message.strip() or len(message) > MAX_MESSAGE_LENGTH:
         return jsonify(error=f"Send a message of 1 to {MAX_MESSAGE_LENGTH} characters."), 400
