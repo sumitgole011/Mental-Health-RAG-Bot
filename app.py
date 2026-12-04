@@ -85,7 +85,7 @@ def verified_reply(content, passages):
         quote = quote.strip()
         pattern = r"\s+".join(re.escape(word) for word in quote.split())
         match = re.search(pattern, passage.page_content)
-        if match is None:
+        if match is None or match.end() - match.start() > MAX_QUOTE_LENGTH:
             return NO_EVIDENCE, []
         start = passage.metadata["start_index"] + match.start()
         quote = match.group()
