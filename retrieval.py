@@ -40,7 +40,7 @@ class HybridRetriever:
         self.k = k
         self.vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
         self.lexical = self.vectorizer.fit_transform(d.page_content for d in documents)
-        self.vectors = np.asarray(embeddings.embed_documents([d.page_content for d in documents]), dtype=np.float32)
+        self.vectors = np.array(embeddings.embed_documents([d.page_content for d in documents]), dtype=np.float32)
         self.vectors /= np.maximum(np.linalg.norm(self.vectors, axis=1, keepdims=True), 1e-12)
 
     def invoke(self, query):
@@ -50,7 +50,7 @@ class HybridRetriever:
         if not query:
             return []
         lexical = (self.lexical @ self.vectorizer.transform([query]).T).toarray().ravel()
-        vector = np.asarray(self.embeddings.embed_query(query), dtype=np.float32)
+        vector = np.array(self.embeddings.embed_query(query), dtype=np.float32)
         vector /= max(float(np.linalg.norm(vector)), 1e-12)
         semantic = self.vectors @ vector
         # Reciprocal rank fusion avoids comparing incompatible raw score scales.

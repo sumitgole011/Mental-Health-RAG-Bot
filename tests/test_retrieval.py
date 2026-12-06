@@ -28,3 +28,21 @@ class TestRetrieval(unittest.TestCase):
   self.assertEqual(retriever.invoke('breathing exercise')[0],docs[1])
   self.assertEqual(retriever.invoke(''),[])
   self.assertEqual(retriever.invoke('according to the booklet'),[])
+
+ def test_normalization_preserves_read_only_provider_embeddings(self):
+  from langchain_core.documents import Document
+  from unittest.mock import Mock
+
+  documents = [Document(page_content='apple orchard'), Document(page_content='forest hiking')]
+  document_vectors = np.array([[3., 0.], [0., 2.]], dtype=np.float32)
+  query_vector = np.array([0., 5.], dtype=np.float32)
+  document_vectors.setflags(write=False)
+  query_vector.setflags(write=False)
+  embeddings = Mock()
+  embeddings.embed_documents.return_value = document_vectors
+  embeddings.embed_query.return_value = query_vector
+
+  retriever = HybridRetriever(documents, embeddings, k=1)
+  self.assertEqual(retriever.invoke('forest'), [documents[1]])
+  np.testing.assert_array_equal(document_vectors, [[3., 0.], [0., 2.]])
+  np.testing.assert_array_equal(query_vector, [0., 5.])
