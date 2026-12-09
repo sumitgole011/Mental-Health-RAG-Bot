@@ -46,3 +46,16 @@ class TestRetrieval(unittest.TestCase):
   self.assertEqual(retriever.invoke('forest'), [documents[1]])
   np.testing.assert_array_equal(document_vectors, [[3., 0.], [0., 2.]])
   np.testing.assert_array_equal(query_vector, [0., 5.])
+
+ def test_ingestion_preserves_offsets_in_windows_line_endings(self):
+  text = ("Repeated source line with enough words for retrieval.\r\n" * 40)
+  with tempfile.TemporaryDirectory() as directory:
+   Path(directory, "source.txt").write_bytes(text.encode("utf-8"))
+   chunks = load_chunks(directory)
+   self.assertGreater(len(chunks), 1)
+   for chunk in chunks:
+    start = chunk.metadata["start_index"]
+    end = chunk.metadata["end_index"]
+    self.assertGreaterEqual(start, 0)
+    self.assertIn("\r\n", chunk.page_content)
+    self.assertEqual(text[start:end], chunk.page_content)

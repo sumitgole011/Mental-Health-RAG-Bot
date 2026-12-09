@@ -10,7 +10,9 @@ def load_chunks(directory):
     splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200, add_start_index=True)
     chunks = []
     for path in sorted(Path(directory).glob('*.txt')):
-        text = path.read_text(encoding='utf-8')
+        # Citation offsets index the original decoded source, including its line endings.
+        with path.open(encoding='utf-8', newline='') as source:
+            text = source.read()
         for doc in splitter.create_documents([text], metadatas=[{'source': path.name}]):
             # Drop page labels and fragments that cannot provide meaningful context.
             if len(re.findall(r'[A-Za-z]', doc.page_content)) < 100:
