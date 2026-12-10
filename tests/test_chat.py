@@ -113,6 +113,19 @@ class ChatTests(unittest.TestCase):
         }
         self.assertEqual(self.ask().get_json(), {"response": chat_app.NO_EVIDENCE, "sources": []})
 
+    def test_citation_can_match_a_later_source_span_within_the_length_limit(self):
+        quote = "Choose a quiet place."
+        passage = "Choose" + "\n" * chat_app.MAX_QUOTE_LENGTH + "a quiet place. " + quote
+        self.retriever.invoke.return_value = [
+            Document(page_content=passage, metadata={"source": SOURCE, "start_index": 6})
+        ]
+        self.answer = {"answer": quote, "citations": [{"passage_id": 1, "quote": quote}]}
+
+        source, = self.ask().get_json()["sources"]
+        self.assertEqual(source["quote"], quote)
+        self.assertEqual(source["start_index"], 6 + passage.rindex(quote))
+        self.assertEqual(source["end_index"], 6 + len(passage))
+
     def test_citation_preserves_source_line_breaks(self):
         passage = "Choose a quiet place where you will not be\ninterrupted"
         self.retriever.invoke.return_value = [

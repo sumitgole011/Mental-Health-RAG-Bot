@@ -84,8 +84,12 @@ def verified_reply(content, passages):
         passage = passages[passage_id - 1]
         quote = quote.strip()
         pattern = r"\s+".join(re.escape(word) for word in quote.split())
-        match = re.search(pattern, passage.page_content)
-        if match is None or match.end() - match.start() > MAX_QUOTE_LENGTH:
+        match = next(
+            (candidate for candidate in re.finditer(pattern, passage.page_content)
+             if candidate.end() - candidate.start() <= MAX_QUOTE_LENGTH),
+            None,
+        )
+        if match is None:
             return NO_EVIDENCE, []
         start = passage.metadata["start_index"] + match.start()
         quote = match.group()
