@@ -43,6 +43,9 @@ class HybridRetriever:
         self.vectorizer = TfidfVectorizer(stop_words='english', ngram_range=(1, 2))
         self.lexical = self.vectorizer.fit_transform(d.page_content for d in documents)
         self.vectors = np.array(embeddings.embed_documents([d.page_content for d in documents]), dtype=np.float32)
+        if (self.vectors.ndim != 2 or self.vectors.shape[0] != len(documents)
+                or not self.vectors.shape[1] or not np.isfinite(self.vectors).all()):
+            raise ValueError('Document embeddings must contain one finite vector per document.')
         self.vectors /= np.maximum(np.linalg.norm(self.vectors, axis=1, keepdims=True), 1e-12)
 
     def invoke(self, query):
@@ -53,6 +56,8 @@ class HybridRetriever:
             return []
         lexical = (self.lexical @ self.vectorizer.transform([query]).T).toarray().ravel()
         vector = np.array(self.embeddings.embed_query(query), dtype=np.float32)
+        if vector.shape != (self.vectors.shape[1],) or not np.isfinite(vector).all():
+            raise ValueError('Query embedding must be finite and match the document vector dimensions.')
         vector /= max(float(np.linalg.norm(vector)), 1e-12)
         semantic = self.vectors @ vector
         # Reciprocal rank fusion avoids comparing incompatible raw score scales.

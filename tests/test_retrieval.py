@@ -59,3 +59,23 @@ class TestRetrieval(unittest.TestCase):
     self.assertGreaterEqual(start, 0)
     self.assertIn("\r\n", chunk.page_content)
     self.assertEqual(text[start:end], chunk.page_content)
+
+ def test_invalid_embedding_shapes_and_nonfinite_values_are_rejected(self):
+  from langchain_core.documents import Document
+  from unittest.mock import Mock
+
+  documents = [Document(page_content="orchard harvest"), Document(page_content="forest hiking")]
+  embeddings = Mock()
+  for vectors in ([[1., 0.]], [[1., 0.]] * 3, [[], []], [[1., 0.], [0., np.nan]]):
+   with self.subTest(document_vectors=vectors):
+    embeddings.embed_documents.return_value = vectors
+    with self.assertRaisesRegex(ValueError, "Document embeddings"):
+     HybridRetriever(documents, embeddings)
+
+  embeddings.embed_documents.return_value = [[1., 0.], [0., 1.]]
+  retriever = HybridRetriever(documents, embeddings)
+  for vector in ([1.], [[1., 0.]], [1., np.inf]):
+   with self.subTest(query_vector=vector):
+    embeddings.embed_query.return_value = vector
+    with self.assertRaisesRegex(ValueError, "Query embedding"):
+     retriever.invoke("forest")
