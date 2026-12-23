@@ -177,6 +177,16 @@ class ChatTests(unittest.TestCase):
                 self.assertIn("error", response.get_json())
         self.assertEqual(self.requests, [])
 
+    def test_invalid_chat_model_configuration_returns_json(self):
+        with patch.object(chat_app, "get_chat_model", side_effect=ValueError("configuration details")):
+            response = self.ask()
+
+        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.get_json(), {
+            "error": "Could not configure Groq chat. Check the model and API settings.",
+        })
+        self.assertEqual(self.requests, [])
+
     def test_provider_error_returns_json_without_provider_details(self):
         def reject(_request):
             return httpx.Response(401, json={"error": {"message": "Private provider diagnostic."}})

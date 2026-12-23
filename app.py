@@ -165,7 +165,13 @@ def chat():
     }
     model_id = os.getenv("GROQ_MODEL", "").strip() or DEFAULT_GROQ_MODEL
     try:
-        reply = get_chat_model(model_id).invoke([
+        model = get_chat_model(model_id)
+    except ValueError as error:
+        app.logger.warning("Groq chat configuration was invalid (%s)", type(error).__name__)
+        return jsonify(error="Could not configure Groq chat. Check the model and API settings."), 503
+
+    try:
+        reply = model.invoke([
             ("system", GROUNDING_PROMPT),
             ("human", json.dumps(user_input, ensure_ascii=False)),
         ])
